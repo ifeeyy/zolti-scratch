@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: curl -s https://image.pollinations.ai/models > out/classic-models.txt || true
       - run: python3 scripts/poll.py
       - run: |
           git config user.name "zolti-bot"; git config user.email "zolti-bot@users.noreply.github.com"

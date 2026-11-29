@@ -8,7 +8,7 @@ for job in sorted(pathlib.Path("jobs").glob("*.json")):
     if any(f for f in out.glob(name + ".*") if not f.name.endswith(".error.txt")): continue
     (out / f"{name}.error.txt").unlink(missing_ok=True)
     spec = json.loads(job.read_text())
-    q = {"model": spec.get("model", "kontext"), "nologo": "true", "private": "true", **spec.get("params", {})}
+    q = {**({"model": spec["model"]} if spec.get("model") else {}), "nologo": "true", "private": "true", **spec.get("params", {})}
     if spec.get("images"):
         q["image"] = ",".join(f"https://raw.githubusercontent.com/{repo}/main/{p}" for p in spec["images"])
     url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(spec["prompt"]) + "?" + urllib.parse.urlencode(q)
@@ -16,7 +16,7 @@ for job in sorted(pathlib.Path("jobs").glob("*.json")):
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "zolti-scratch/1.0"}), timeout=300) as r:
             ctype, raw = r.headers.get("Content-Type", ""), r.read()
         if not ctype.startswith("image/"): raise RuntimeError(f"{ctype} {raw[:800].decode(errors='replace')}")
-        (out / f"{name}.{'png' if 'png' in ctype else 'jpg'}").write_bytes(raw); print("ok", name)
+        (out / f"{name}.{'png' if 'png' in ctype else 'jpg'}").write_bytes(raw); (out / f"{name}.headers.txt").write_text(str(dict(r.headers))); print("ok", name)
     except urllib.error.HTTPError as e:
         (out / f"{name}.error.txt").write_text(f"{e.code} {e.read()[:2000].decode(errors='replace')}")
     except Exception as e:
